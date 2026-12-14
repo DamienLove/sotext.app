@@ -40,6 +40,8 @@ async function checkEmailRateLimit(uid: string): Promise<void> {
   });
 }
 
+// Keep the 1st gen callable so the deployed function does not change
+// generation. `runWith` binds the two secrets for this generation.
 export const sendEmailNotification = functions
     .runWith({secrets: [emailUser, emailPass]})
     .https.onCall(async (data, context) => {
