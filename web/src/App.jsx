@@ -1742,10 +1742,8 @@ const normalizeTheme = (input = {}) => {
   };
 };
 
-// Bolt: Optimized buildThemeVars to accept already normalized theme
-// This prevents redundant normalizeTheme() calls during render cycles.
-// Benchmark: Saves ~0.5ms per render when theme variables are recalculated.
-const buildThemeVars = (active) => {
+// Takes a theme that the caller already normalized, to avoid a second pass.
+const buildThemeVarsFromNormalized = (active) => {
   const uiProfiles = {
     "Neon Glass": {
       cardRadius: "22px",
@@ -2771,7 +2769,7 @@ function App() {
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const defaultMapCenter = useMemo(() => ({ lat: 39.5, lng: -98.35 }), []);
   const normalizedThemePrefs = useMemo(() => normalizeTheme(themePrefs), [themePrefs]);
-  const themeVars = useMemo(() => buildThemeVars(normalizedThemePrefs), [normalizedThemePrefs]);
+  const themeVars = useMemo(() => buildThemeVarsFromNormalized(normalizedThemePrefs), [normalizedThemePrefs]);
   const uiStyleClass = useMemo(() => `style-${styleToken(normalizedThemePrefs.uiStyle)}`, [normalizedThemePrefs.uiStyle]);
   const iconStyleClass = useMemo(() => `icons-${styleToken(normalizedThemePrefs.iconStyle)}`, [normalizedThemePrefs.iconStyle]);
 
