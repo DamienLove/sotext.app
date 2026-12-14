@@ -2,6 +2,7 @@ import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import * as nodemailer from "nodemailer";
 import {escapeHtml} from "./security";
+import {emailPass, emailUser} from "./secrets";
 
 // Ensure admin is initialized (handled in index.ts, but safe to check)
 if (admin.apps.length === 0) {
@@ -39,16 +40,11 @@ async function checkEmailRateLimit(uid: string): Promise<void> {
   });
 }
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
-
-export const sendEmailNotification = functions.https.onCall(
-    async (data, context) => {
+// Keep the 1st gen callable so the deployed function does not change
+// generation. `runWith` binds the two secrets for this generation.
+export const sendEmailNotification = functions
+    .runWith({secrets: [emailUser, emailPass]})
+    .https.onCall(async (data, context) => {
       if (!context.auth) {
         throw new functions.https.HttpsError(
             "unauthenticated", "User must be authenticated");
@@ -126,8 +122,17 @@ export const sendEmailNotification = functions.https.onCall(
         html = `<p><strong>${safeSenderName}</strong>: ${safeBody}</p>`;
       }
 
+      // Read the secrets at run time, after Secret Manager injected them
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {
+          user: emailUser.value(),
+          pass: emailPass.value(),
+        },
+      });
+
       const mailOptions = {
-        from: `SoText <${process.env.EMAIL_USER}>`,
+        from: `SoText <${emailUser.value()}>`,
         to: email,
         subject: subject,
         text: text,
