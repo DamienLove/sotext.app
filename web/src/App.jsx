@@ -1742,8 +1742,8 @@ const normalizeTheme = (input = {}) => {
   };
 };
 
-const buildThemeVars = (theme) => {
-  const active = normalizeTheme(theme);
+// Takes a theme that the caller already normalized, to avoid a second pass.
+const buildThemeVarsFromNormalized = (active) => {
   const uiProfiles = {
     "Neon Glass": {
       cardRadius: "22px",
@@ -2769,7 +2769,7 @@ function App() {
   const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const defaultMapCenter = useMemo(() => ({ lat: 39.5, lng: -98.35 }), []);
   const normalizedThemePrefs = useMemo(() => normalizeTheme(themePrefs), [themePrefs]);
-  const themeVars = useMemo(() => buildThemeVars(normalizedThemePrefs), [normalizedThemePrefs]);
+  const themeVars = useMemo(() => buildThemeVarsFromNormalized(normalizedThemePrefs), [normalizedThemePrefs]);
   const uiStyleClass = useMemo(() => `style-${styleToken(normalizedThemePrefs.uiStyle)}`, [normalizedThemePrefs.uiStyle]);
   const iconStyleClass = useMemo(() => `icons-${styleToken(normalizedThemePrefs.iconStyle)}`, [normalizedThemePrefs.iconStyle]);
 
@@ -5055,6 +5055,17 @@ function App() {
                              icon={<ThemeIcon />}
                              title="No themes found"
                              description={themeSearch ? "Try adjusting your search terms." : "The gallery seems to be empty right now."}
+                             action={themeSearch.trim() && (
+                               <button
+                                 className="link-button"
+                                 onClick={() => {
+                                   setThemeSearch('');
+                                   themeSearchRef.current?.focus();
+                                 }}
+                               >
+                                 Clear search
+                               </button>
+                             )}
                           />
                         )}
                       </>

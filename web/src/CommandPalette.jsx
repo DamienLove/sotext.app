@@ -31,22 +31,37 @@ const CommandPalette = memo(({ isOpen, onClose, setActivePanel, actions }) => {
   const [pendingCommand, setPendingCommand] = useState(null); // { type: 'sendMessage', details: { contact, message, withLocation } }
 
   const resolveContact = useCallback((term) => {
+    if (!term) return undefined;
     const lowerTerm = term.toLowerCase();
-    const allContacts = [...deviceContacts, ...trustedContacts];
-    // Prioritize exact phone number match
-    let found = allContacts.find(c => c.phoneNumber === term);
-    if (found) return found;
+    const lists = [deviceContacts, trustedContacts];
 
-    // Then try exact display name match
-    found = allContacts.find(c => c.displayName?.toLowerCase() === lowerTerm);
-    if (found) return found;
+    // Performance: scan the lists in place. Build no copy on each keystroke.
+    // 1. Exact phone number match
+    for (const list of lists) {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].phoneNumber === term) return list[i];
+      }
+    }
 
-    // Then try partial display name or phone number includes
-    found = allContacts.find(c =>
-      c.displayName?.toLowerCase().includes(lowerTerm) ||
-      c.phoneNumber?.includes(term)
-    );
-    return found;
+    // 2. Exact display name match
+    for (const list of lists) {
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (c.displayName && c.displayName.toLowerCase() === lowerTerm) return c;
+      }
+    }
+
+    // 3. Partial display name or phone number match
+    for (const list of lists) {
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        const nameHit = c.displayName && c.displayName.toLowerCase().includes(lowerTerm);
+        const numberHit = c.phoneNumber && c.phoneNumber.includes(term);
+        if (nameHit || numberHit) return c;
+      }
+    }
+
+    return undefined;
   }, [deviceContacts, trustedContacts]);
 
   const handleExecuteCommand = useCallback(async (commandType, details) => {
